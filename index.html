@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pendataan Pelanggan</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --input-bg: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); padding: 30px 15px; line-height: 1.5; }
+        
+        .container { max-width: 1000px; margin: auto; }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h2 { font-size: 28px; font-weight: 700; color: var(--text-main); letter-spacing: -0.5px; }
+        .header p { color: var(--text-muted); font-size: 15px; }
+
+        .card { background: var(--card); border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05); padding: 30px; margin-bottom: 30px; border: 1px solid var(--border); }
+        .card-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text-main); border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+
+        /* Form Controls */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full { grid-column: span 2; }
+        label { font-weight: 500; font-size: 14px; color: var(--text-main); }
+        
+        .form-control { width: 100%; padding: 12px 15px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; background: var(--input-bg); transition: all 0.2s; color: var(--text-main); }
+        .form-control:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        textarea.form-control { resize: vertical; min-height: 80px; }
+
+        /* Year/Month Selection UI */
+        .year-section { margin-bottom: 25px; }
+        .year-title { font-size: 14px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.5px; }
+        
+        .month-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+        .month-item { display: flex; flex-direction: column; gap: 8px; }
+        
+        .month-check { display: none; }
+        .month-label { display: block; width: 100%; text-align: center; padding: 10px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: all 0.2s; font-weight: 500; font-size: 14px; color: var(--text-muted); user-select: none; }
+        .month-label:hover { border-color: #cbd5e1; background: #e2e8f0; }
+        .month-check:checked + .month-label { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3); }
+        
+        .month-nominal { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .month-nominal.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Total Box */
+        .total-box { background: linear-gradient(135deg, #dcfce7, #bbf7d0); padding: 20px; border-radius: 10px; border: 1px solid #86efac; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .total-box label { color: #166534; font-size: 16px; margin: 0; }
+        .total-value { font-size: 28px; font-weight: 700; color: #166534; }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 600; font-family: inherit; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; width: 100%; margin-top: 25px; padding: 15px; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3); }
+        .btn-pdf { background: var(--danger); color: white; padding: 10px 16px; font-size: 13px; border-radius: 6px; }
+        .btn-pdf:hover { background: var(--danger-hover); }
+        .btn-delete { background: #fee2e2; color: #dc2626; padding: 8px 12px; font-size: 13px; border-radius: 6px; }
+        .btn-delete:hover { background: #fecaca; color: #b91c1c; }
+
+        /* Table UI */
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .table-responsive { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; background: white; }
+        th, td { padding: 15px; text-align: left; font-size: 14px; border-bottom: 1px solid var(--border); }
+        th { background-color: var(--input-bg); color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #f8fafc; }
+        
+        .badge-periode { display: inline-block; background: #e0e7ff; color: #3730a3; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; margin: 2px 0; }
+        .text-bold { font-weight: 600; color: var(--text-main); }
+        .text-small { font-size: 12px; color: var(--text-muted); display: block; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2><i class="fa-solid fa-file-invoice-dollar" style="color: var(--primary); margin-right: 10px;"></i>Sistem Pendataan Pelanggan</h2>
+        <p>Aplikasi pencatatan tagihan secara lokal dengan antarmuka modern</p>
+    </div>
+
+    <div class="card">
+        <div class="card-title"><i class="fa-solid fa-pen-to-square"></i> Form Input Data Pembayaran</div>
+        
+        <form id="paymentForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="namaPelanggan">Nama Pelanggan</label>
+                    <input type="text" id="namaPelanggan" class="form-control" placeholder="Masukkan nama pelanggan" autocomplete="off" required>
+                </div>
+                <div class="form-group">
+                    <label for="noSambung">No Sambung / ID</label>
+                    <input type="text" id="noSambung" class="form-control" placeholder="Contoh: 12345678" autocomplete="off" required>
+                </div>
+                <div class="form-group full">
+                    <label for="alamat">Alamat Lengkap</label>
+                    <textarea id="alamat" class="form-control" placeholder="Masukkan detail alamat pelanggan..." required></textarea>
+                </div>
+            </div>
+
+            <div class="year-section">
+                <div class="year-title">Periode Tahun 2025</div>
+                <div class="month-grid" id="grid2025"></div>
+            </div>
+
+            <div class="year-section">
+                <div class="year-title">Periode Tahun 2026</div>
+                <div class="month-grid" id="grid2026"></div>
+            </div>
+
+            <div class="total-box">
+                <label>Total Tagihan Keseluruhan</label>
+                <div class="total-value">
+                    <span style="font-size: 20px; font-weight: 500;">Rp</span> <span id="totalTagihan">0</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Simpan Data Pembayaran</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="table-header">
+            <div class="card-title" style="margin-bottom: 0; border: none; padding: 0;"><i class="fa-solid fa-database"></i> Rekap Data Tersimpan</div>
+            <button class="btn btn-pdf" onclick="exportToPDF()"><i class="fa-solid fa-file-pdf"></i> Download PDF Profesional</button>
+        </div>
+
+        <div class="table-responsive">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th width="25%">Pelanggan</th>
+                        <th width="15%">No Sambung</th>
+                        <th width="30%">Rincian Periode</th>
+                        <th width="15%">Total Tagihan</th>
+                        <th width="10%">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const years = [2025, 2026];
+
+    let savedData = JSON.parse(localStorage.getItem('databasePelanggan')) || [];
+
+    // --- 1. GENERATE GRID BULAN ---
+    function generateGrids() {
+        years.forEach(year => {
+            const grid = document.getElementById(`grid${year}`);
+            months.forEach(month => {
+                const div = document.createElement('div');
+                div.className = 'month-item';
+                div.innerHTML = `
+                    <input type="checkbox" class="month-check" data-year="${year}" data-month="${month}" id="check-${year}-${month}">
+                    <label for="check-${year}-${month}" class="month-label">${month}</label>
+                    <input type="number" class="form-control month-nominal" id="nom-${year}-${month}" placeholder="Rp Nominal" min="0">
+                `;
+                grid.appendChild(div);
+            });
+        });
+    }
+    generateGrids();
+
+    const checkboxes = document.querySelectorAll('.month-check');
+    const totalOutput = document.getElementById('totalTagihan');
+
+    // --- 2. KALKULASI & INTERAKSI UI ---
+    function calculateTotal() {
+        let total = 0;
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                const year = cb.getAttribute('data-year');
+                const month = cb.getAttribute('data-month');
+                const nominalInput = document.getElementById(`nom-${year}-${month}`);
+                total += parseFloat(nominalInput.value) || 0;
+            }
+        });
+        totalOutput.textContent = total.toLocaleString('id-ID');
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const year = this.getAttribute('data-year');
+            const month = this.getAttribute('data-month');
+            const input = document.getElementById(`nom-${year}-${month}`);
+            
+            if (this.checked) {
+                input.classList.add('active');
+                input.required = true;
+                setTimeout(() => input.focus(), 100);
+            } else {
+                input.classList.remove('active');
+                input.required = false;
+                input.value = '';
+            }
+            calculateTotal();
+        });
+    });
+
+    document.querySelectorAll('.month-nominal').forEach(input => {
+        input.addEventListener('input', calculateTotal);
+    });
+
+    // --- 3. RENDER TABEL & LOCAL STORAGE ---
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+
+        if (savedData.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 30px;"><i class="fa-solid fa-folder-open" style="font-size: 24px; margin-bottom: 10px; opacity: 0.5;"></i><br>Belum ada data pembayaran.</td></tr>`;
+            return;
+        }
+
+        savedData.forEach((data, index) => {
+            const badgesHTML = data.periodeArray.map(p => `<span class="badge-periode">${p}</span>`).join(' ');
+
+            const row = `
+                <tr>
+                    <td class="text-bold">${index + 1}</td>
+                    <td>
+                        <span class="text-bold">${data.nama}</span>
+                        <span class="text-small"><i class="fa-solid fa-map-location-dot"></i> ${data.alamat}</span>
+                    </td>
+                    <td><span style="font-family: monospace; font-size: 14px; background: #f1f5f9; padding: 4px 8px; border-radius: 4px;">${data.noSambung}</span></td>
+                    <td style="line-height: 1.8;">${badgesHTML}</td>
+                    <td class="text-bold" style="color: #166534;">Rp ${data.total}</td>
+                    <td><button type="button" class="btn btn-delete" onclick="deleteData(${index})" title="Hapus Data"><i class="fa-solid fa-trash-can"></i></button></td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function deleteData(index) {
+        if (confirm('Apakah Anda yakin ingin menghapus data ini?')) {
+            savedData.splice(index, 1);
+            localStorage.setItem('databasePelanggan', JSON.stringify(savedData));
+            renderTable();
+        }
+    }
+
+    document.getElementById('paymentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        let selectedDataArray = [];
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                const year = cb.getAttribute('data-year');
+                const month = cb.getAttribute('data-month');
+                const nominal = document.getElementById(`nom-${year}-${month}`).value;
+                selectedDataArray.push(`${month} ${year}: Rp${parseFloat(nominal).toLocaleString('id-ID')}`);
+            }
+        });
+
+        if(selectedDataArray.length === 0) {
+            alert("Harap pilih minimal satu bulan tagihan!");
+            return;
+        }
+
+        const newData = {
+            nama: document.getElementById('namaPelanggan').value,
+            noSambung: document.getElementById('noSambung').value,
+            alamat: document.getElementById('alamat').value,
+            periodeArray: selectedDataArray,
+            total: totalOutput.textContent
+        };
+
+        savedData.push(newData);
+        localStorage.setItem('databasePelanggan', JSON.stringify(savedData));
+        renderTable();
+
+        this.reset();
+        document.querySelectorAll('.month-nominal').forEach(i => i.classList.remove('active'));
+        calculateTotal();
+    });
+
+    // --- 4. EXPORT PDF PROFESIONAL ---
+    function exportToPDF() {
+        if (savedData.length === 0) {
+            return alert("Belum ada data untuk diexport!");
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'mm', 'a4'); // Kertas A4 Potrait
+
+        // ================= HEADER KOP SURAT =================
+        // Background Header Warna Indigo
+        doc.setFillColor(79, 70, 229); 
+        doc.rect(0, 0, 210, 35, 'F');
+
+        // Teks Judul Laporan (Putih)
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(22);
+        doc.setFont('helvetica', 'bold');
+        doc.text("LAPORAN PEMBAYARAN PELANGGAN", 14, 20);
+        
+        // Teks Subtitle (Putih sedikit transparan)
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text("Sistem Pendataan Pembayaran Resmi", 14, 27);
+
+        // ================= METADATA LAPORAN =================
+        doc.setTextColor(100, 116, 139); // Text Muted (Slate)
+        const printDate = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+        doc.text("Tanggal Cetak: " + printDate, 14, 45);
+        doc.text("Total Pelanggan: " + savedData.length + " Orang", 14, 51);
+
+        // ================= PENYUSUNAN DATA TABEL =================
+        const tableColumn = ["No", "Pelanggan & Alamat", "ID / No Sambung", "Rincian Periode", "Total Tagihan"];
+        const tableRows = [];
+        let grandTotal = 0; // Untuk menghitung total keseluruhan
+
+        savedData.forEach((data, index) => {
+            const periodeText = data.periodeArray.join("\n");
+            const namaAlamat = data.nama + "\n" + data.alamat;
+
+            // Menghitung angka murni untuk Grand Total (menghilangkan titik)
+            let numericTotal = parseInt(data.total.replace(/\./g, '')) || 0;
+            grandTotal += numericTotal;
+
+            tableRows.push([ index + 1, namaAlamat, data.noSambung, periodeText, "Rp " + data.total ]);
+        });
+
+        // Menambahkan Baris Khusus "Grand Total" di paling bawah tabel
+        tableRows.push([
+            { content: 'TOTAL KESELURUHAN:', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold', fillColor: [241, 245, 249], textColor: [15, 23, 42] } },
+            { content: 'Rp ' + grandTotal.toLocaleString('id-ID'), styles: { fontStyle: 'bold', halign: 'right', fillColor: [220, 252, 231], textColor: [22, 101, 52] } }
+        ]);
+
+        // ================= RENDER TABEL KE PDF =================
+        doc.autoTable({
+            head: [tableColumn],
+            body: tableRows,
+            startY: 58, // Mulai menggambar tabel di bawah Header & Metadata
+            theme: 'grid',
+            styles: { 
+                fontSize: 9, 
+                cellPadding: 5, 
+                valign: 'middle', 
+                font: 'helvetica',
+                lineColor: [226, 232, 240] // Warna garis border yang lebih lembut
+            },
+            headStyles: { 
+                fillColor: [79, 70, 229], // Header tabel warna indigo
+                textColor: 255, 
+                fontStyle: 'bold' 
+            },
+            alternateRowStyles: { 
+                fillColor: [248, 250, 252] // Warna zebra striping (selang-seling abu sangat muda)
+            },
+            columnStyles: {
+                0: { cellWidth: 10, halign: 'center' },
+                1: { cellWidth: 50 },
+                2: { cellWidth: 30, halign: 'center' }, // ID di-tengah
+                3: { cellWidth: 60 },
+                4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' } // Total di-kanan
+            },
+            // Menambahkan Footer Nomor Halaman Otomatis
+            didDrawPage: function (data) {
+                let pageNumber = "Halaman " + doc.internal.getNumberOfPages();
+                doc.setFontSize(8);
+                doc.setTextColor(150);
+                let pageSize = doc.internal.pageSize;
+                let pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+                // Tulis nomor halaman di pojok kiri bawah
+                doc.text(pageNumber, data.settings.margin.left, pageHeight - 10);
+            }
+        });
+
+        // ================= SIMPAN FILE =================
+        doc.save(`Laporan_Pembayaran_${Date.now()}.pdf`);
+    }
+
+    window.onload = renderTable;
+
+</script>
+
+</body>
+</html>
